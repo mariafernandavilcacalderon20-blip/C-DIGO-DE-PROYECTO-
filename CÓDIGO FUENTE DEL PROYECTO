@@ -1,0 +1,90 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score
+
+df = pd.read_csv(r"C:\Users\maria\Downloads\dataset.txt")
+
+print(df.head())
+print(df.info())
+print(df.describe())
+
+df['Discount'] = df['Base Price'] - df['Total Price']
+
+df = df.dropna(subset=['Store ID', 'Total Price', 'Base Price', 'Discount', 'Units Sold'])
+
+print(df.isnull().sum())
+
+plt.figure(figsize=(8,5))
+sns.regplot(x='Total Price', y='Units Sold', data=df)
+plt.title('Relación entre Precio Final y Ventas')
+plt.show()
+
+plt.figure(figsize=(8,5))
+sns.scatterplot(x='Total Price', y='Units Sold', data=df)
+plt.title('Relación entre Precio Final y Unidades Vendidas')
+plt.show()
+
+plt.figure(figsize=(8,5))
+sns.scatterplot(x='Base Price', y='Units Sold', data=df)
+plt.title('Relación entre Precio Base y Unidades Vendidas')
+plt.show()
+
+plt.figure(figsize=(8,5))
+sns.scatterplot(x='Discount', y='Units Sold', data=df)
+plt.title('Relación entre Descuento y Unidades Vendidas')
+plt.show()
+
+ventas_promedio = df.groupby('Store ID')['Units Sold'].mean().reset_index()
+
+plt.figure(figsize=(15,6))  
+
+sns.barplot(x='Store ID', y='Units Sold', data=ventas_promedio)
+
+plt.title('Ventas Promedio por Tienda')
+
+plt.xticks(rotation=45, ha='right')
+
+plt.tight_layout()  
+plt.show()
+
+top10_stores = df.groupby('Store ID')['Discount'].mean().nlargest(10).index
+df_top = df[df['Store ID'].isin(top10_stores)]
+
+sns.boxplot(x='Store ID', y='Discount', data=df_top)
+
+plt.title('Distribución de Descuentos (Top 10 Tiendas)')
+plt.xlabel('Store ID')
+plt.ylabel('Descuento')
+
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+X = df[['Store ID', 'Total Price', 'Base Price', 'Discount']]
+
+y = df['Units Sold']
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+modelo = LinearRegression()
+modelo.fit(X_train, y_train)
+y_pred = modelo.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+r2 = r2_score(y_test, y_pred)
+
+print("Error Absoluto Medio (MAE):", mae)
+print("Coeficiente de Determinación (R²):", r2)
+
+coeficientes = pd.DataFrame(
+    modelo.coef_,
+    X.columns,
+    columns=['Coeficiente']
+)
+
+print(coeficientes)
